@@ -4,6 +4,7 @@ import Vector::*;
 import ConfigReg::*;
 import RegIf::*;
 import RvtraceRegs::*;
+import TracePkt::*;
 
 typedef struct {
   Bool branchHist;
@@ -52,26 +53,10 @@ module mkRvtrace#(RvtraceCfg cfg)(RvtraceIfc#(aw, dw, fifoDepth))
       retP[0] <= False;
       Bit#(2) evType = retV[0][1:0];
       Bit#(1) taken  = retV[0][2];
-      Bit#(32) pkt   = 0;
-      Bool emitNow   = False;
-      if (evType == 2'd1) begin
-        pkt     = { 4'h1, r.pc_in[27:0] }; // Sync packet
-        emitNow = True;
-      end else if (evType == 2'd2) begin
-        if (cfg.branchHist && r.ctrl[1] == 1'b1) begin
-          histR <= { histR[30:0], taken };
-          if (histR[31] == 1'b1) begin
-            pkt     = { 4'h2, histR[27:1], taken }; // Flush full branch history packet
-            emitNow = True;
-          end
-        end else begin
-          pkt     = { 4'h2, 27'b0, taken };
-          emitNow = True;
-        end
-      end else if (evType == 2'd3) begin
-        pkt     = { 4'h3, r.target_in[27:0] }; // Indirect target packet
-        emitNow = True;
-      end
+      let built = rvtBuildPacket(cfg.branchHist, r.ctrl[1] == 1'b1, evType, taken, r.pc_in, r.target_in, histR);
+      Bool emitNow = tpl_1(built);
+      Bit#(32) pkt = tpl_2(built);
+      histR       <= tpl_3(built);
       if (emitNow) begin
         if (pktCntR < fromInteger(nDepth)) begin
           for (Integer i = 0; i < nDepth; i = i + 1)

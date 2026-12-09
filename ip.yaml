@@ -2,7 +2,9 @@ name: rvtrace
 version: 0.1.0
 spec: '0.3'
 kind: ip
-lang: bsv
+lang:
+- bsv
+- bh
 identity:
   slug: rvtrace-xirang-bsv
   display_name: RISC-V N-Trace Packetizer and Sink
